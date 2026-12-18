@@ -1,4 +1,57 @@
-# This .gitignore file should be placed at the root of your Unity project directory
+# Also support a Unity project one level below the repository root.
+# Preserve similarly named folders under top-level source directories.
+/*/[Ll]ibrary/
+/*/[Tt]emp/
+/*/[Oo]bj/
+/*/[Bb]uild/
+/*/[Bb]uilds/
+/*/[Ll]ogs/
+/*/[Uu]ser[Ss]ettings/
+/*/[Mm]emory[Cc]aptures/
+/*/[Rr]ecordings/
+/*/[Aa]ssets/Plugins/Editor/JetBrains*
+/*/*_BackUpThisFolder_ButDontShipItWithYourGame/
+/*/*_BurstDebugInformation_DoNotShip/
+/*/[Aa]ssets/**/*.blend1
+/*/[Aa]ssets/**/*.blend1.meta
+/*/[Aa]ssets/**/TDImportCache/
+/*/[Aa]ssets/**/TDImportCache.meta
+/*/[Aa]ssets/_Recovery/
+/*/[Aa]ssets/_Recovery.meta
+/*/[Aa]ssets/AddressableAssetsData/*/addressables_content_state.bin
+/*/[Aa]ssets/AddressableAssetsData/*/addressables_content_state.bin.meta
+/*/[Aa]ssets/AddressableAssetsData/link.xml
+/*/[Aa]ssets/AddressableAssetsData/link.xml.meta
+/*/[Aa]ssets/Addressables_Temp/
+/*/[Aa]ssets/Addressables_Temp.meta
+/*/[Aa]ssets/StreamingAssets/aa/
+/*/[Aa]ssets/StreamingAssets/aa.meta
+/*/ServerData/
+/*/[Aa]ssets/GeneratedLocalRepo/
+/*/[Aa]ssets/GeneratedLocalRepo.meta
+/*/[Aa]ssets/Plugins/Android/**/*.gradle.backup*
+/*/[Aa]ssets/Plugins/Android/**/local.properties
+/*/[Aa]ssets/Resources/PerformanceTestRunInfo.json
+/*/[Aa]ssets/Resources/PerformanceTestRunInfo.json.meta
+/*/[Aa]ssets/Resources/PerformanceTestRunSettings.json
+/*/[Aa]ssets/Resources/PerformanceTestRunSettings.json.meta
+/*/[Aa]ssets/InitTestScene*.unity
+/*/[Aa]ssets/InitTestScene*.unity.meta
+/*/[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Core/Property Providers/
+/*/[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Core/Property Providers.meta
+/*/[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db
+/*/[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db.meta
+/*/UIElementsSchema/
+/*/[Aa]ssets/[Ss]ceneDependencyCache*
+
+!/[Aa]ssets/*/
+!/[Pp]ackages/*/
+!/[Pp]roject[Ss]ettings/*/
+.DS_Store
+Thumbs.db
+
+
+# Unity project at repository root or one directory below it.
 #
 # Get latest from https://github.com/github/gitignore/blob/main/Unity.gitignore
 #
@@ -136,3 +189,4 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
