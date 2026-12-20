@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 11919d72f91c68b4c8db74b4771c75ca
+guid: cde168080f757ff4ebbbf704bf54a878
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
@@ -8,57 +8,57 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Floor_Caramel
-    second: {fileID: 2100000, guid: 5a5ecefbaa765204d879c8346bdca9f3, type: 2}
+    second: {fileID: 2100000, guid: af32035407a3b254891a3341f67f9ba1, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Floor_Ochre
-    second: {fileID: 2100000, guid: 662517872abdc5f449bff040c8472d9a, type: 2}
+    second: {fileID: 2100000, guid: 7b4734ccc28ecc140a85f6705e181e3e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Floor_Shadow
-    second: {fileID: 2100000, guid: 9dccdd4e362fb454dbb0b7c13b657728, type: 2}
+    second: {fileID: 2100000, guid: 86d658acdb839e24eab71c21dbc647e7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Roof_Shadow
-    second: {fileID: 2100000, guid: 61aa40e940e82b743b18dbf62975c780, type: 2}
+    second: {fileID: 2100000, guid: ccea57093506a594daa88a44b3913aaf, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Trim_Amber
-    second: {fileID: 2100000, guid: 301b6d5a019d7424da1a0ec051423e96, type: 2}
+    second: {fileID: 2100000, guid: 57c0d78f6d033b846be6134e03d548fa, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Trim_Glow
-    second: {fileID: 2100000, guid: 715709f9ea21a874687c2dc71c830861, type: 2}
+    second: {fileID: 2100000, guid: f8d3eece358006b41bd8945bb347d9c7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Trim_Gold
-    second: {fileID: 2100000, guid: 44b161ae8188cc24bbfddbca77bb30dc, type: 2}
+    second: {fileID: 2100000, guid: 69e10979258252d45819a2aaa729cd6a, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Trim_Honey
-    second: {fileID: 2100000, guid: 0f6522aaebea4c64cb5a0af908d389b3, type: 2}
+    second: {fileID: 2100000, guid: d53e5183b43b61e4caa851b2d1d38e02, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Trim_Ochre
-    second: {fileID: 2100000, guid: 347dbaf06a177c0429a916ee5ffa07ea, type: 2}
+    second: {fileID: 2100000, guid: b145a4df22ded66429732ff76e42f0ae, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Trim_Shadow
-    second: {fileID: 2100000, guid: 197fa1b3a8187e148aaf7f7e1a228b69, type: 2}
+    second: {fileID: 2100000, guid: 8bf73bc0dfef9eb4bacf1ed4f3dbed4b, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: Walls_Bronze
-    second: {fileID: 2100000, guid: 1e2712f66f259f245b86d34bd27c374a, type: 2}
+    second: {fileID: 2100000, guid: fcbacc1d0962f5a41a66583636f290fb, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
