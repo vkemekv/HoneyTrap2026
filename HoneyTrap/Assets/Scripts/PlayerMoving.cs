@@ -90,10 +90,12 @@ public class PlayerMoving : MonoBehaviour
         if (!focused && captured) CaptureMouse(false);
     }
 
-    static bool IsHoney(string objectName)
+    static bool IsPickup(string name, out bool royal)
     {
-        return objectName.StartsWith("honey_", System.StringComparison.OrdinalIgnoreCase)
-            && int.TryParse(objectName.Substring(6), out _);
+        royal = name.StartsWith("royal_jelly_", System.StringComparison.OrdinalIgnoreCase);
+        string prefix = royal ? "royal_jelly_" : "honey_";
+        return name.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(name.Substring(prefix.Length), out _);
     }
 
     void HideHoneyAhead()
@@ -110,7 +112,7 @@ public class PlayerMoving : MonoBehaviour
         if (!view) return;
         Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
         if (Physics.Raycast(ray, out var hit, view.farClipPlane, view.cullingMask,
-                            QueryTriggerInteraction.Collide) && IsHoney(hit.collider.name))
+                            QueryTriggerInteraction.Collide) && IsPickup(hit.collider.name, out _))
             hit.collider.gameObject.SetActive(false);
     }
 
@@ -162,7 +164,7 @@ public class PlayerMoving : MonoBehaviour
         {
             foreach (var filter in collisionMap.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (IsHoney(filter.name) || !filter.sharedMesh || filter.GetComponentInParent<Rigidbody>()) continue;
+                if (IsPickup(filter.name, out _) || !filter.sharedMesh || filter.GetComponentInParent<Rigidbody>()) continue;
                 // Background.fbx splits decorative doorway trim into separate meshes.
                 if (filter.name.StartsWith("Trim_", System.StringComparison.OrdinalIgnoreCase)
                     || filter.sharedMesh.name.StartsWith("Trim_", System.StringComparison.OrdinalIgnoreCase))
@@ -175,16 +177,23 @@ public class PlayerMoving : MonoBehaviour
             }
         }
 
-        // Click targets must never push the camera.
+        // The imported harvest map already has triggers on its pickup nodes.
         foreach (var root in gameObject.scene.GetRootGameObjects())
-            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
-                if (IsHoney(filter.name) && filter.sharedMesh && !filter.GetComponent<Collider>())
-                {
-                    var target = filter.gameObject.AddComponent<MeshCollider>();
-                    target.sharedMesh = filter.sharedMesh;
-                    target.convex = true;
-                    target.isTrigger = true;
-                }
+        {
+            foreach (var node in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (!IsPickup(node.name, out bool royal)) continue;
+                if (!node.TryGetComponent<HoneyTrap.HivePickup>(out var pickup))
+                    pickup = node.gameObject.AddComponent<HoneyTrap.HivePickup>();
+                pickup.IsRoyal = royal;
+                if (node.GetComponent<Collider>() || !node.TryGetComponent<MeshFilter>(out var filter)
+                    || !filter.sharedMesh) continue;
+                var target = node.gameObject.AddComponent<MeshCollider>();
+                target.sharedMesh = filter.sharedMesh;
+                target.convex = true;
+                target.isTrigger = true;
+            }
+        }
 
         if (!motor) motor = gameObject.AddComponent<CharacterController>();
         motor.enableOverlapRecovery = false;

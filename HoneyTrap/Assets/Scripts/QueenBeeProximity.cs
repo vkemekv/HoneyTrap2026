@@ -8,9 +8,15 @@ public class QueenBeeProximity : MonoBehaviour
     [SerializeField] private Camera shakeCamera;
     [SerializeField] private Transform adjacentCellCenter;
     [SerializeField, Range(0f, 1f)] private float minimumSpeedMultiplier = 0.45f;
-    [SerializeField, Min(0f)] private float maximumShake = 0.12f;
+    [SerializeField, Min(0f)] private float maximumShake = 0.2f;
     [SerializeField, Min(0f)] private float shakeFrequency = 22f;
 
+    [SerializeField, Min(0.1f)] private float instinctRadius = 14f;
+    [SerializeField, Min(0f)] private float fullInstinctDistance = 1.5f;
+    [SerializeField, Range(0f, 1f)] private float duelShakeStrength = 0.65f;
+    private PlayerMoving player;
+    private HoneyTrap.HiveUI hud;
+    private float noiseSeed;
     private bool shakeApplied;
 
     public float SpeedMultiplier =>
@@ -18,6 +24,9 @@ public class QueenBeeProximity : MonoBehaviour
 
     private void Awake()
     {
+        player = GetComponent<PlayerMoving>();
+        hud = FindAnyObjectByType<HoneyTrap.HiveUI>();
+        noiseSeed = Random.Range(1f, 1000f);
         if (shakeCamera == null)
             shakeCamera = GetComponent<Camera>();
     }
@@ -61,23 +70,39 @@ public class QueenBeeProximity : MonoBehaviour
     private void LateUpdate()
     {
         ClearShake();
-        float amplitude = maximumShake * GetIntensity();
+        if (Time.timeScale <= 0f || (hud && (!hud.InSession || hud.IsPractice)))
+            return;
+
+        float intensity = 0f;
+        if (queenBee && queenBee.gameObject.activeInHierarchy)
+        {
+            float distance = Vector3.Distance(transform.position, queenBee.position);
+            float inner = Mathf.Clamp(fullInstinctDistance, 0f, instinctRadius - 0.01f);
+            intensity = Mathf.InverseLerp(instinctRadius, inner, distance);
+        }
+        if (hud) hud.SetInstinct(intensity);
+        float strength = hud ? hud.Instinct : intensity;
+        if (player && player.Duel && player.Duel.Active)
+            strength = Mathf.Max(strength, duelShakeStrength);
+        float amplitude = maximumShake * strength;
         if (shakeCamera == null || amplitude <= 0f || shakeFrequency <= 0f)
             return;
 
-        float phase = Time.time * shakeFrequency;
+        float phase = noiseSeed + Time.time * shakeFrequency;
         float x = (Mathf.PerlinNoise(phase, 0f) - 0.5f) * 2f;
         float y = (Mathf.PerlinNoise(17f, phase) - 0.5f) * 2f;
-        Vector3 offset = new Vector3(x, y, 0f) * amplitude;
+        // Rotate only the rendered view, leaving movement and mouse aim untouched.
+        Quaternion shake = Quaternion.Euler(y * amplitude * 12f, x * amplitude * 12f, 0f);
 
         Matrix4x4 view = shakeCamera.worldToCameraMatrix;
-        shakeCamera.worldToCameraMatrix = Matrix4x4.Translate(-offset) * view;
+        shakeCamera.worldToCameraMatrix = Matrix4x4.Rotate(shake) * view;
         shakeApplied = true;
     }
 
     private void OnDisable()
     {
         ClearShake();
+        if (hud && !hud.IsPractice) hud.SetInstinct(0f);
     }
 
     private void ClearShake()
