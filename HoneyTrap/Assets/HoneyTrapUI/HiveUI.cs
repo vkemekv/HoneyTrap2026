@@ -70,16 +70,13 @@ namespace HoneyTrap
                 intro.playOnAwake=false;
                 intro.renderMode=UnityEngine.Video.VideoRenderMode.APIOnly;
                 intro.timeUpdateMode=UnityEngine.Video.VideoTimeUpdateMode.UnscaledGameTime;
-                intro.audioOutputMode=UnityEngine.Video.VideoAudioOutputMode.None;
+                intro.audioOutputMode=UnityEngine.Video.VideoAudioOutputMode.Direct;
                 intro.prepareCompleted+=v=>
                 {
                     if (ScreenPage!=Page.Intro) return;
+                    v.SetDirectAudioMute(0,false);
+                    v.SetDirectAudioVolume(0,music.volume);
                     v.Play();
-                    if (clips && clips.introMusic)
-                    {
-                        music.clip=clips.introMusic;
-                        music.Play();
-                    }
                 };
                 intro.loopPointReached+=v=>{if(ScreenPage==Page.Intro) Begin(false);};
                 intro.errorReceived+=(v,error)=>{if (ScreenPage==Page.Intro) { introFailed=true; music.Stop(); } Debug.LogWarning(error);};
@@ -141,6 +138,7 @@ namespace HoneyTrap
         {
             if (!InSession) return;
             won=success; result=reason; Change(Page.Results);
+            if (clips) PlayEffect(success ? clips.clear : clips.failure);
             if (practice) return;
             records.rows.Add(new Record {score=Score,ending=success?"봄 도달":"생존 실패"});
             records.rows.Sort((a,b)=>b.score.CompareTo(a.score));
@@ -148,9 +146,13 @@ namespace HoneyTrap
             PlayerPrefs.SetString(RecordKey,JsonUtility.ToJson(records)); PlayerPrefs.Save();
             onRunEnded.Invoke();
         }
+        void PlayEffect(AudioClip clip)
+        {
+            if (clip) effects.PlayOneShot(clip);
+        }
         void Collect(bool royal)
         {
-            if (clips && clips.pickup) effects.PlayOneShot(clips.pickup);
+            if (clips) PlayEffect(royal ? clips.royalJelly : clips.pickup);
             if (royal) jelly++; else honey++;
             message=royal ? $"로열젤리  +{jellyPoints}" : $"벌집꿀  +{honeyPoints}";
             toastUntil=elapsed+1.6f;
@@ -218,6 +220,8 @@ namespace HoneyTrap
         }
     }
 }
+
+
 
 
 

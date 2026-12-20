@@ -25,7 +25,13 @@ namespace HoneyTrap
             Box(x,y,w,50,main?(hover?paper:gold):(hover?new Color(.31f,.25f,.18f):panel));
             Box(x,y+49,w,1,main?gold:muted);
             Text(x+16,y,w-20,50,value,19,main?ink:paper,true);
-            return GUI.Button(rect,GUIContent.none,GUIStyle.none);
+            return Click(rect);
+        }
+        bool Click(Rect rect)
+        {
+            bool clicked=GUI.Button(rect,GUIContent.none,GUIStyle.none);
+            if (clicked && clips) PlayEffect(clips.uiClick);
+            return clicked;
         }
         static void Line(Vector2 a,Vector2 b,float thickness,Color color)
         {
@@ -169,7 +175,7 @@ namespace HoneyTrap
                 Text(x+39,29,width-39,42,value,19,paper,true);
                 if(bounds.Contains(Event.current.mousePosition) && Cursor.visible)
                     Text(x,73,width+16,28,IconNames[i],15,paper,true);
-                if(i==3 && GUI.Button(bounds,GUIContent.none,GUIStyle.none)) Change(Page.Pause);
+                if(i==3 && Click(bounds)) Change(Page.Pause);
                 x+=width+4;
             }
         }
@@ -208,6 +214,7 @@ namespace HoneyTrap
         }
     }
 }
+
 
 
 
