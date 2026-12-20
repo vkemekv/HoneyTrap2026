@@ -14,6 +14,11 @@ public sealed class BeeDuel : MonoBehaviour
     Quaternion startView;
     PlayerMoving player;
     bool won;
+    HoneyTrap.HiveUI hud;
+    public float Power => power;
+    public bool Visible => Busy && Time.time >= showAt;
+    public string Prompt => !Active ? (won ? "탈출 성공" : "대결 패배")
+        : Time.time < started ? "준비" : "붙잡힘   ·   Space 연타";
     int taps;
     float lastTap;
     bool spaceHeld;
@@ -31,6 +36,12 @@ public sealed class BeeDuel : MonoBehaviour
     public void Begin(EnemyBeeRoam bee)
     {
         if (Busy) return;
+        hud = FindAnyObjectByType<HoneyTrap.HiveUI>();
+        if (hud && hud.isActiveAndEnabled)
+        {
+            if (!hud.InSession || hud.IsPractice) return;
+            hud.ShowDuel(this);
+        }
         enemy = bee;
         player = GetComponent<PlayerMoving>();
         turnStart = Time.time;
@@ -59,7 +70,7 @@ public sealed class BeeDuel : MonoBehaviour
 
     void Update()
     {
-        if (!Active) return;
+        if (!Active || Time.timeScale == 0f) return;
         float elapsed = Time.time - started;
         if (elapsed < 0) return;
 #if ENABLE_INPUT_SYSTEM
@@ -74,6 +85,7 @@ public sealed class BeeDuel : MonoBehaviour
         won = power >= 1f;
         resultUntil = Time.time + 1.1f;
         enemy.EndDuel(won);
+        if (won && hud) hud.onEscaped.Invoke();
 #if UNITY_EDITOR
         Debug.Log($"Bee duel: {(won ? "win" : "loss")} ({taps} taps)");
 #endif
@@ -133,6 +145,7 @@ public sealed class BeeDuel : MonoBehaviour
 
     void OnGUI()
     {
+        if (hud && hud.isActiveAndEnabled) return;
         var ev = Event.current;
         if (ev.type == EventType.KeyUp && ev.keyCode == KeyCode.Space) spaceHeld = false;
         if (!Busy || (Active && Time.time < showAt)) return;

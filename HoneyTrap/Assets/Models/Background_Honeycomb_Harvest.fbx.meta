@@ -3,7 +3,107 @@ guid: a486a943d595afd4583c51d275aac591
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Floor_Caramel
+    second: {fileID: 2100000, guid: 924752cf26b18e74e8d7bd3a04fd2fdf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Floor_Ochre
+    second: {fileID: 2100000, guid: d86a817bf5eca724db687f3e73f69ebf, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Floor_Shadow
+    second: {fileID: 2100000, guid: efdd07c173940ae4b81af7f046f4ad8b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fresh royal jelly 00
+    second: {fileID: 2100000, guid: 46d0cbd424931af4f9391643d175c5a9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fresh royal jelly 01
+    second: {fileID: 2100000, guid: 1866ed6ec917bac49a91daac6867a1d3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fresh royal jelly 02
+    second: {fileID: 2100000, guid: 9d9dd6f106ef8b748a9a2d740fd03392, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fresh royal jelly 03
+    second: {fileID: 2100000, guid: 4e9826791d767d346acccc349a7f3a8d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Golden beeswax
+    second: {fileID: 2100000, guid: 2ecf7d1c5908ba7489ff095bf9781a6a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Honey amber
+    second: {fileID: 2100000, guid: b81f6036cdc30054c9f1c4ec56390d61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roof_Shadow
+    second: {fileID: 2100000, guid: 63e6d8be6e327c7459a664085b9f78d9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Trim_Amber
+    second: {fileID: 2100000, guid: 37ff2e82d92da3a498d91924283d75f1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Trim_Glow
+    second: {fileID: 2100000, guid: da2bdd20db29c9a46bfe29d1eaec65ad, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Trim_Gold
+    second: {fileID: 2100000, guid: 4d86727eaf9f2cd4ebfeed5b39f49c01, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Trim_Shadow
+    second: {fileID: 2100000, guid: 82f20523df87e0847b0a8abb8b00e14f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Walls_Bronze
+    second: {fileID: 2100000, guid: c1c5df7011240d844ba6b6d9e53340ed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Warm wax
+    second: {fileID: 2100000, guid: fcd11eb390de80a49b872acbe4816fa2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Wildflower honey 00
+    second: {fileID: 2100000, guid: 6ec00e4b45b0983419cdcac679630968, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Wildflower honey 01
+    second: {fileID: 2100000, guid: a52a850f15722cd4f95fd1b3700fa8b0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Wildflower honey 02
+    second: {fileID: 2100000, guid: a662f0c6ac5fcd144913bca11365d7cd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Wildflower honey 03
+    second: {fileID: 2100000, guid: 388e60a586848714bb236d1269f176b2, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

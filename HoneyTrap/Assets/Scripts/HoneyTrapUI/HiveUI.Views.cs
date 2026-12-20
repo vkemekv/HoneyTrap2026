@@ -11,11 +11,11 @@ namespace HoneyTrap
         {
             var prev=GUI.color; GUI.color=c; GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture); GUI.color=prev;
         }
-        void Text(float x,float y,float width,float height,string value,int size,Color color,bool bold=false)
+        void Text(float x,float y,float width,float height,string value,int size,Color color,bool bold=false,TextAnchor alignment=TextAnchor.MiddleLeft)
         {
             if(style==null) style=new GUIStyle(GUI.skin.label);
             style.font=koreanFont; style.fontSize=size; style.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
-            style.alignment=TextAnchor.MiddleLeft; style.normal.textColor=color;
+            style.alignment=alignment; style.normal.textColor=color;
             GUI.Label(new Rect(x,y,width,height),value,style);
         }
         bool Action(float x,float y,float w,string value,bool main=false)
@@ -49,9 +49,9 @@ namespace HoneyTrap
                 }
         }
         static string Clock(float sec) {int s=Mathf.CeilToInt(sec);return $"{s/60:00}:{s%60:00}";}
-        static void Bar(float x,float y,float w,float value,Color color,Color background)
+        static void Bar(float x,float y,float w,float value,Color color,Color background,float height=12)
         {
-            Box(x,y,w,12,background); Box(x,y,w*Mathf.Clamp01(value),12,color);
+            Box(x,y,w,height,background); Box(x,y,w*Mathf.Clamp01(value),height,color);
         }
         void OnGUI()
         {
@@ -86,22 +86,21 @@ namespace HoneyTrap
                     break;
                 case Page.Help:
                     Text(64,110,750,82,"게임 방법",54,paper,true);
-                    Text(66,207,950,260,"01   경비벌을 피해 봄까지 생존하세요.\n02   중앙 점을 꿀이나 로열젤리에 맞추고 E를 눌러 섭취하세요.\n03   본능 게이지가 높아지면 여왕벌에게서 멀어지세요.\n04   붙잡히면 Space를 반복해서 눌러 내 영역을 채우세요.\n05   빠른 이동은 점수를 소모합니다. P 또는 Esc로 쉬어 가세요.",22,paper);
+                    Text(66,207,950,260,"01   경비벌을 피해 봄까지 생존하세요.\n02   중앙 점을 꿀이나 로열젤리에 맞추고 E로 섭취하세요 (꿀 +10, 젤리 +20).\n03   화면이 흔들리면 여왕벌에게서 멀어지세요.\n04   붙잡히면 Space를 반복해서 눌러 내 영역을 채우세요.\n05   초과 속도 −5점/초, 생존 +2점/초. P 또는 Esc로 쉬어 가세요.",22,paper);
                     if(Action(66,510,240,"돌아가기",true)) Change(Page.Title);
                     break;
                 case Page.Pause:
-                    Text(64,125,800,90,"일시정지",60,paper,true);
-                    Text(66,240,560,50,$"전체 음량   {Mathf.RoundToInt(AudioListener.volume*100)}%",23,paper);
-                    float volume=GUI.HorizontalSlider(new Rect(68,311,360,30),AudioListener.volume,0,1);
-                    if(!Mathf.Approximately(volume,AudioListener.volume)){AudioListener.volume=volume;PlayerPrefs.SetFloat("HoneyTrap.UI.Volume",volume);}
+                    Text(64,100,800,90,"환경설정",60,paper,true);
+                    VolumeRow("Sound  ·  배경음악",music,200,"HoneyTrap.Sound");
+                    VolumeRow("SFX  ·  효과음",effects,302,"HoneyTrap.SFX");
                     if(Action(66,435,250,"계속하기",true)) Change(Page.Play);
-                    if(Action(330,435,215,"이번 기록 포기")) {RestoreItems();Change(Page.Title);if(!practice)onRunEnded.Invoke();}
+                    if(Action(330,435,215,"이번 기록 포기")) {Change(Page.Title);if(!practice)onRunEnded.Invoke();}
                     break;
                 case Page.Results:
                     Text(64,108,860,95,won?"봄에 도착했습니다":"생존 종료",55,won?mint:paper,true);
                     Text(66,207,850,45,result,24,muted);
                     Text(66,270,750,80,$"{Score:N0} 점",54,gold,true);
-                    Text(66,361,975,84,$"꿀 {honey}개  ·  로열젤리 {jelly}개  ·  생존 {Clock(elapsed)}\n채집 +{honey*honeyPoints+jelly*jellyPoints}    생존 +{Mathf.FloorToInt(elapsed)*survivalPerSecond}    빠른 이동 −{Mathf.FloorToInt(penalty)}",21,paper);
+                    Text(66,361,975,84,$"꿀 {honey}개  ·  로열젤리 {jelly}개  ·  생존 {Clock(elapsed)}   ·   {rules.Season}, {rules.Day}일째\n채집 +{Coins}    생존 +{rules.TimePoints}    빠른 이동 −{rules.Penalty}    봄 보너스 +{(won?HiveRules.Clear:0)}",21,paper);
                     if(practice) Text(66,447,760,38,"연습 결과는 랭킹에서 제외됩니다.",18,muted);
                     if(Action(66,511,215,"다시 도전",true)) Begin(practice);
                     if(Action(296,511,185,"랭킹 보기")){rankBack=Page.Results;Change(Page.Ranking);}
@@ -120,29 +119,85 @@ namespace HoneyTrap
                     break;
             }
         }
+        void VolumeRow(string label,AudioSource source,float y,string key)
+        {
+            Text(66,y,540,42,$"{label}     {Mathf.RoundToInt(source.volume*100)}%",23,paper);
+            Rect hit=new Rect(70,y+40,420,40);
+            var e=Event.current;
+            int id=GUIUtility.GetControlID(FocusType.Passive,hit);
+            if(e.type==EventType.MouseDown && e.button==0 && hit.Contains(e.mousePosition))
+                GUIUtility.hotControl=id;
+            if(GUIUtility.hotControl==id && (e.type==EventType.MouseDown || e.type==EventType.MouseDrag || e.type==EventType.MouseUp))
+            {
+                source.volume=Mathf.Clamp01((e.mousePosition.x-hit.x)/hit.width);
+                PlayerPrefs.SetFloat(key,source.volume);
+                if(e.type==EventType.MouseUp)
+                {
+                    GUIUtility.hotControl=0; PlayerPrefs.Save();
+                    if(source==effects && clips && clips.pickup) effects.PlayOneShot(clips.pickup);
+                }
+                e.Use();
+            }
+            Bar(hit.x,hit.y+14,hit.width,source.volume,gold,muted);
+            Box(hit.x+source.volume*hit.width-5,hit.y+6,10,28,paper);
+        }
+        static readonly string[] IconFiles={"honey","royal_jelly","score","gear"};
+        static readonly string[] IconNames={"일반꿀","로열젤리","코인","환경설정"};
+        Texture2D[] hudIcons;
+        void DrawIconStrip()
+        {
+            if(hudIcons==null)
+            {
+                hudIcons=new Texture2D[IconFiles.Length];
+                for(int i=0;i<hudIcons.Length;i++)
+                    hudIcons[i]=Resources.Load<Texture2D>("HiveIcons/"+IconFiles[i]);
+            }
+            float x=882;
+            for(int i=0;i<4;i++)
+            {
+                float width=i==2?112:i==3?68:88;
+                string value=i==0?honey.ToString():i==1?jelly.ToString():i==2?Coins.ToString():"P";
+                Rect bounds=new Rect(x,28,width,44);
+                Box(x,28,width,44,new Color(.12f,.09f,.07f,.72f));
+                if(hudIcons[i]) GUI.DrawTexture(new Rect(x+4,33,34,34),hudIcons[i],ScaleMode.ScaleToFit,true);
+                Text(x+39,29,width-39,42,value,19,paper,true);
+                if(bounds.Contains(Event.current.mousePosition) && Cursor.visible)
+                    Text(x,73,width+16,28,IconNames[i],15,paper,true);
+                if(i==3 && GUI.Button(bounds,GUIContent.none,GUIStyle.none)) Change(Page.Pause);
+                x+=width+4;
+            }
+        }
+        Texture2D clockIcon;
         void DrawHud()
         {
             Box(32,28,270,83,panel);Box(32,28,4,83,gold);
-            Text(49,33,235,30,$"{(elapsed<springSeconds*.5f?"가을":"겨울")}   /   봄까지",17,muted);
-            Text(48,55,240,51,Clock(springSeconds-elapsed),36,paper,true);
-            Box(984,28,264,83,panel);Text(1002,33,238,32,$"꿀 {honey}   ·   로열젤리 {jelly}",17,muted);
-            Text(1002,58,230,45,$"{Score:N0} 점",32,gold,true);
-            Box(32,604,317,84,panel);Text(49,609,286,38,$"본능   {instinct:P0}     {(instinct>=.75f?"위험":"")}",19,instinct>=.75f?danger:paper,true);
-            Bar(50,659,279,instinct,instinct>=.75f?danger:gold,ink);
-            if(captured)
+            Text(49,33,235,30,$"{rules.Season}, {rules.Day}일째   /   봄까지",17,muted);
+            if (!clockIcon) clockIcon=Resources.Load<Texture2D>("HiveIcons/time");
+            if (clockIcon) GUI.DrawTexture(new Rect(49,65,32,32),clockIcon,ScaleMode.ScaleToFit,true);
+            Text(88,55,208,51,Clock(springSeconds-elapsed),36,paper,true);
+            DrawIconStrip();
+            if(sprinting) Text(984,114,264,40,$"속도 초과   −5점/초   누적 −{rules.Penalty}",17,danger,true);
+            if(!practice) Text(1000,149,250,32,"Tab 커서   ·   P 설정",16,paper);
+            if(captured && duel.Visible)
             {
-                Box(385,544,510,144,panel);Text(409,552,475,44,"붙잡힘   ·   Space 연타",26,danger,true);
-                Text(409,597,460,35,"내 영역                                      경비벌",17,paper);
-                Bar(410,648,460,resistance,gold,danger);
+                Box(283,486,714,202,panel);Text(317,497,665,62,duel.Prompt,36,duel.Power>=1?mint:danger,true);
+                Text(318,560,322,49,"내 영역",24,paper);
+                Text(640,560,322,49,"경비벌",24,paper,alignment:TextAnchor.MiddleRight);
+                Bar(318,629,644,duel.Power,gold,danger,22);
             }
             else
             {
                 Box(637,357,6,6,paper);
-                if(target){Box(521,389,238,42,panel);Text(540,390,215,40,target.IsRoyal?"[E]   로열젤리 먹기":"[E]   꿀 먹기",18,paper,true);}
+                if(target){Box(521,389,238,42,panel);Text(540,390,215,40,target.IsRoyal?$"[E]   로열젤리 +{jellyPoints}":$"[E]   꿀 +{honeyPoints}",18,paper,true);}
                 if(chased||hidden){Box(506,32,268,42,panel);Text(526,33,235,40,hidden?"은신 중":"추격 중  ·  시야를 피하세요",18,hidden?mint:danger,true);}
             }
             if(elapsed<toastUntil){Box(510,455,260,45,panel);Text(535,455,230,45,message,22,gold,true);}
-            if(practice){Box(32,123,260,100,panel);Text(48,126,240,94,"연습   1 꿀   2 젤리   3 포획\n4 본능   5 봄   6 여왕벌\nP 일시정지",16,paper);}
+            if(practice){Box(32,123,260,100,panel);Text(48,126,240,94,"연습   1 꿀   2 젤리\n5 봄   6 여왕벌\nShift 감점 연습   P 정지",16,paper);}
         }
     }
 }
+
+
+
+
+
