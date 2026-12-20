@@ -42,6 +42,7 @@ public class PlayerMoving : MonoBehaviour
     [Min(0)] public float hoverFrequency = 0.45f;
     [Min(0)] public float mouseSensitivity = 0.12f;
     float baseHeight, pitch, hoverTime;
+    public float HoverOffset => hoverHeight * Mathf.Sin(2f * Mathf.PI * hoverTime);
     bool captured;
 
     void CaptureMouse(bool capture)
@@ -51,9 +52,25 @@ public class PlayerMoving : MonoBehaviour
         Cursor.visible = !capture;
     }
 
+    [Min(0)] public float flightHeightOffset = 1f;
+    bool liftApplied;
+
+    public void SetDuelView(Quaternion view)
+    {
+        Vector3 angles = view.eulerAngles;
+        yaw = angles.y;
+        pitch = Mathf.DeltaAngle(0f, angles.x);
+        transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+    }
+
     void OnEnable()
     {
         if (!screenMovement) return;
+        if (!liftApplied)
+        {
+            transform.position += Vector3.up * flightHeightOffset;
+            liftApplied = true;
+        }
         baseHeight = transform.position.y;
         hoverTime = 0f;
         yaw = transform.eulerAngles.y;
@@ -212,18 +229,21 @@ public class PlayerMoving : MonoBehaviour
         return v;
     }
 
+    public BeeDuel Duel { get; set; }
+
     void Update()
     {
         float dt = Time.deltaTime;
-        Vector3 keys = ReadKeys();
+        bool locked = Duel && Duel.Active;
+        Vector3 keys = locked ? Vector3.zero : ReadKeys();
         if (screenMovement)
         {
             Vector3 direction = new Vector3(keys.x, 0f, keys.z);
-            UpdateView();
+            if (!locked) UpdateView();
             Vector3 horizontal = Quaternion.Euler(0f, yaw, 0f) * Vector3.ClampMagnitude(direction, 1f);
             Vector3 displacement = horizontal * (speed * dt);
             hoverTime = Mathf.Repeat(hoverTime + dt * hoverFrequency, 1f);
-            displacement.y = baseHeight + hoverHeight * Mathf.Sin(2f * Mathf.PI * hoverTime) - transform.position.y;
+            displacement.y = baseHeight + HoverOffset - transform.position.y;
             motor.Move(displacement);
             return;
         }
