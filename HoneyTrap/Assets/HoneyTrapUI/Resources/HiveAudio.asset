@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   music: {fileID: 8300000, guid: 581735d69ed8ca34096fd13a457de840, type: 3}
   pickup: {fileID: 8300000, guid: cc081ba6e52ab39478f5582733a8cbc2, type: 3}
+  introMusic: {fileID: 8300000, guid: 89ebeec637ca4b708c65afa85232bcec, type: 3}

@@ -3,6 +3,7 @@ namespace HoneyTrap
 {
     public sealed class HiveAudioClips : ScriptableObject
     {
-        public AudioClip music, pickup;
+        public AudioClip music, pickup, introMusic;
     }
 }
+
