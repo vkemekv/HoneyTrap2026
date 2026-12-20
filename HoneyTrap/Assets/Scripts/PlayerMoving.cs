@@ -15,6 +15,8 @@ public class PlayerMoving : MonoBehaviour
     public bool followCamera = true;
     public Vector3 cameraOffset = new Vector3(0, 2.2f, -5f);
     public LayerMask cameraObstacles = ~0;
+    [SerializeField] private QueenBeeProximity beeEffect;
+
 
     CharacterController motor;
     Transform body, cam;
@@ -31,7 +33,7 @@ public class PlayerMoving : MonoBehaviour
         if (!c) return;
         c.center = new Vector3(0, .78f, 0);
         c.radius = .66f;
-        c.height = 1.52f;
+        c.height = 1.4f;
         c.stepOffset = 0;
         c.skinWidth = .035f;
         c.minMoveDistance = 0;
@@ -75,7 +77,7 @@ public class PlayerMoving : MonoBehaviour
         hoverTime = 0f;
         yaw = transform.eulerAngles.y;
         pitch = Mathf.DeltaAngle(0, transform.eulerAngles.x);
-        CaptureMouse(true);
+        CaptureMouse(false);
     }
 
     void OnDisable()
@@ -97,10 +99,13 @@ public class PlayerMoving : MonoBehaviour
     void HideHoneyAhead()
     {
 #if ENABLE_INPUT_SYSTEM
-        if (Mouse.current == null || !Mouse.current.rightButton.wasPressedThisFrame) return;
+        if (Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame) return;
 #else
-        if (!Input.GetMouseButtonDown(1)) return;
+        if (!Input.GetKeyDown(KeyCode.E)) return;
 #endif
+        // HiveUI owns pickup scoring and range when installed.
+        var ui = FindAnyObjectByType<HoneyTrap.HiveUI>();
+        if (ui && ui.isActiveAndEnabled) return;
         var view = GetComponent<Camera>();
         if (!view) return;
         Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
@@ -114,20 +119,29 @@ public class PlayerMoving : MonoBehaviour
 #if ENABLE_INPUT_SYSTEM
         var mouse = Mouse.current;
         bool release = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-        bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
+        bool held = mouse != null && mouse.rightButton.isPressed;
         Vector2 delta = mouse == null ? Vector2.zero : mouse.delta.ReadValue();
 #else
         bool release = Input.GetKeyDown(KeyCode.Escape);
-        bool click = Input.GetMouseButtonDown(0);
+        bool held = Input.GetMouseButton(1);
         Vector2 delta = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
 #endif
-        if (release) { CaptureMouse(false); return; }
-        if (Cursor.lockState != CursorLockMode.Locked)
+        if (!Application.isFocused || release || Time.timeScale == 0f)
         {
-            if (click) CaptureMouse(true);
+            if (captured) CaptureMouse(false);
             return;
         }
         HideHoneyAhead();
+        if (!held)
+        {
+            if (captured || Cursor.lockState == CursorLockMode.Locked) CaptureMouse(false);
+            return;
+        }
+        if (!captured || Cursor.lockState != CursorLockMode.Locked)
+        {
+            CaptureMouse(true);
+            return; // Ignore cursor recentering on the first frame.
+        }
         yaw = Mathf.Repeat(yaw + delta.x * mouseSensitivity, 360f);
         pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, -85f, 85f);
         transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
@@ -190,6 +204,7 @@ public class PlayerMoving : MonoBehaviour
 
     void Awake()
     {
+        if (!beeEffect) beeEffect = GetComponent<QueenBeeProximity>();
         motor = GetComponent<CharacterController>();
         if (screenMovement)
         {
@@ -270,12 +285,14 @@ public class PlayerMoving : MonoBehaviour
         float dt = Time.deltaTime;
         bool locked = Duel && Duel.Active;
         Vector3 keys = locked ? Vector3.zero : ReadKeys();
+        float effectiveSpeed = speed * (beeEffect != null ? beeEffect.SpeedMultiplier : 1f);
         if (screenMovement)
         {
             Vector3 direction = new Vector3(keys.x, 0f, keys.z);
             if (!locked) UpdateView();
+            else if (captured) CaptureMouse(false);
             Vector3 horizontal = Quaternion.Euler(0f, yaw, 0f) * Vector3.ClampMagnitude(direction, 1f);
-            Vector3 displacement = horizontal * (speed * dt);
+            Vector3 displacement = horizontal * (effectiveSpeed * dt);
             hoverTime = Mathf.Repeat(hoverTime + dt * hoverFrequency, 1f);
             displacement.y = baseHeight + HoverOffset - transform.position.y;
             // Limit travel even after a frame stall. Reject unexpected depenetration.
@@ -297,7 +314,7 @@ public class PlayerMoving : MonoBehaviour
             return;
         }
         Vector3 flat = Vector3.ClampMagnitude(new Vector3(keys.x, 0, keys.z), 1);
-        velocity = Vector3.MoveTowards(velocity, flat * speed + Vector3.up * (keys.y * verticalSpeed), acceleration * dt);
+        velocity = Vector3.MoveTowards(velocity, flat * effectiveSpeed + Vector3.up * (keys.y * verticalSpeed), acceleration * dt);
         motor.Move(velocity * dt);
         float turn = 0;
         if (flat.sqrMagnitude > .01f)
@@ -330,3 +347,4 @@ public class PlayerMoving : MonoBehaviour
         cam.SetPositionAndRotation(focus + dir * distance, Quaternion.LookRotation(-dir));
     }
 }
+
