@@ -11,6 +11,11 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ca0479e299c439c968f8387abfb78a4, type: 3}
   m_Name: HiveAudio
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   music: {fileID: 8300000, guid: 581735d69ed8ca34096fd13a457de840, type: 3}
+  introMusic: {fileID: 8300000, guid: 89ebeec637ca4b708c65afa85232bcec, type: 3}
+  clear: {fileID: 8300000, guid: d1344e58ea4b6ff43b7c8ed3af6179ce, type: 3}
+  failure: {fileID: 8300000, guid: 1a8a2b6708e70e640a8b22bbc84859de, type: 3}
+  uiClick: {fileID: 8300000, guid: ecb15032f38e69f45ae882434834f93c, type: 3}
   pickup: {fileID: 8300000, guid: cc081ba6e52ab39478f5582733a8cbc2, type: 3}
+  royalJelly: {fileID: 8300000, guid: cc081ba6e52ab39478f5582733a8cbc2, type: 3}

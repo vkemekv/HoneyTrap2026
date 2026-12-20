@@ -62,14 +62,48 @@ namespace HoneyTrap
             if (clips) music.clip=clips.music;
             Change(Page.Title);
         }
+        UnityEngine.Video.VideoPlayer intro;
+        bool introFailed;
+        float introRequested;
+        void StartIntro()
+        {
+            Change(Page.Intro);
+            if (!intro)
+            {
+                intro=gameObject.AddComponent<UnityEngine.Video.VideoPlayer>();
+                intro.playOnAwake=false;
+                intro.renderMode=UnityEngine.Video.VideoRenderMode.APIOnly;
+                intro.timeUpdateMode=UnityEngine.Video.VideoTimeUpdateMode.UnscaledGameTime;
+                intro.audioOutputMode=UnityEngine.Video.VideoAudioOutputMode.Direct;
+                intro.prepareCompleted+=v=>
+                {
+                    if (ScreenPage!=Page.Intro) return;
+                    v.SetDirectAudioMute(0,false);
+                    v.SetDirectAudioVolume(0,music.volume);
+                    v.Play();
+                };
+                intro.loopPointReached+=v=>{if(ScreenPage==Page.Intro) Begin(false);};
+                intro.errorReceived+=(v,error)=>{if (ScreenPage==Page.Intro) { introFailed=true; music.Stop(); } Debug.LogWarning(error);};
+            }
+            introFailed=false; introRequested=Time.unscaledTime;
+            intro.url=System.IO.Path.Combine(Application.streamingAssetsPath,"HoneyTrap_LastAutumn.mp4").Replace((char)92,'/');
+            intro.Prepare();
+        }
         void OnDisable()
         {
+            if (intro) intro.Stop();
             Time.timeScale = originalTime; Cursor.lockState = originalLock; Cursor.visible = originalVisible;
             if (music) music.Stop();
             if (effects) effects.Stop();
         }
         void Change(Page next)
         {
+            if (intro && ScreenPage==Page.Intro && next!=Page.Intro)
+            {
+                intro.Stop();
+                music.Stop();
+                music.clip=clips ? clips.music : null;
+            }
             pointerMode=false;
             if (next==Page.Title || next==Page.Results) music.Stop();
             previousSource=null;
@@ -117,18 +151,22 @@ namespace HoneyTrap
             if (duel) duel.CancelForResults();
             duel=null;
             won=success; result=reason; Change(Page.Results);
+            if (clips) PlayEffect(success ? clips.clear : clips.failure);
+            if (practice) return;
             records.rows.Add(new Record {score=Score,ending=success?"봄 도달":"생존 실패"});
             records.rows.Sort((a,b)=>b.score.CompareTo(a.score));
             if (records.rows.Count>5) records.rows.RemoveAt(5);
             PlayerPrefs.SetString(RecordKey,JsonUtility.ToJson(records)); PlayerPrefs.Save();
             onRunEnded.Invoke();
         }
+        void PlayEffect(AudioClip clip)
+        {
+            if (clip) effects.PlayOneShot(clip);
+        }
         void Collect(bool royal)
         {
-            if (clips && clips.pickup) effects.PlayOneShot(clips.pickup);
-            if (royal) jelly++;
-            else honey++;
-            rules.EatHoney();
+            if (clips) PlayEffect(royal ? clips.royalJelly : clips.pickup);
+            if (royal) jelly++; else honey++;
             message=royal ? $"로열젤리  +{jellyPoints}" : $"벌집꿀  +{honeyPoints}";
             toastUntil=elapsed+1.6f;
         }
@@ -176,5 +214,9 @@ namespace HoneyTrap
         }
     }
 }
+
+
+
+
 
 

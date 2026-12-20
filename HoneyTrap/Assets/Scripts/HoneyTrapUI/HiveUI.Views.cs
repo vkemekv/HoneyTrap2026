@@ -25,7 +25,13 @@ namespace HoneyTrap
             Box(x,y,w,50,main?(hover?paper:gold):(hover?new Color(.31f,.25f,.18f):panel));
             Box(x,y+49,w,1,main?gold:muted);
             Text(x+16,y,w-20,50,value,19,main?ink:paper,true);
-            return GUI.Button(rect,GUIContent.none,GUIStyle.none);
+            return Click(rect);
+        }
+        bool Click(Rect rect)
+        {
+            bool clicked=GUI.Button(rect,GUIContent.none,GUIStyle.none);
+            if (clicked && clips) PlayEffect(clips.uiClick);
+            return clicked;
         }
         static void Line(Vector2 a,Vector2 b,float thickness,Color color)
         {
@@ -110,19 +116,25 @@ namespace HoneyTrap
                 case Page.Title:
                     Text(60,158,830,125,"HONEY TRAP",94,paper,true);
                     Text(65,286,800,58,"봄이 올 때까지, 벌집에서 살아남으세요.",28,paper);
-                    if(Action(66,403,256,"생존 시작",true)) Change(Page.Intro);
+                    if(Action(66,403,256,"생존 시작",true)) StartIntro();
                     if(Action(336,403,205,"게임 방법")) Change(Page.Help);
                     if(Action(66,469,475,"로컬 랭킹")) {rankBack=Page.Title;Change(Page.Ranking);}
                     break;
                 case Page.Intro:
-                    Text(64,135,790,80,"마지막 가을",60,paper,true);
-                    Text(66,245,890,112,"찬바람이 불자 경비벌이 숫벌들을 몰아내기 시작했습니다.\n밀랍 통로를 건너 꿀을 모으고, 봄까지 버티세요.",25,paper);
-                    if(Action(66,435,260,"벌집으로 들어가기",true)) Begin();
-                    if(Action(340,435,190,"돌아가기")) Change(Page.Title);
+                    Box(0,0,1280,720,ink);
+                    if(intro && intro.texture && !introFailed)
+                        GUI.DrawTexture(new Rect(0,0,1280,720),intro.texture,ScaleMode.ScaleToFit,false);
+                    else
+                    {
+                        Text(64,180,1100,85,"마지막 가을",55,paper,true);
+                        bool unavailable=introFailed || Time.unscaledTime-introRequested>8;
+                        Text(66,282,1120,106,unavailable?"여왕벌을 피해 달아난 내 뒤를 경비벌들이 쫓는다.\n봄까지 이 벌집에서 버텨야 한다.":"벌집의 가을을 여는 중…",26,paper);
+                    }
+                    if(Action(1010,30,215,"건너뛰기  ›")) Begin(false);
                     break;
                 case Page.Help:
                     Text(64,110,750,82,"게임 방법",54,paper,true);
-                    Text(66,207,950,260,"01   경비벌을 피해 봄까지 생존하세요. 20초마다 꿀이나 로열젤리를 먹어야 합니다.\n02   중앙 점을 꿀이나 로열젤리에 맞추고 E로 섭취하세요 (꿀 +10, 젤리 +20).\n03   여왕벌의 방에 들어가면 즉시 패배합니다.\n04   붙잡히면 Space를 반복해서 눌러 내 영역을 채우세요.\n05   초과 속도 −5점/초, 생존 +2점/초. P 또는 Esc로 쉬어 가세요.",22,paper);
+                    Text(66,202,1150,285,"01   미로 벌집에서 경비벌을 피해 봄까지 180초 동안 살아남으세요.\n02   여왕벌 근처에서는 페로몬 때문에 본능 게이지가 차고 조작이 어려워집니다.\n03   여왕벌과 직접 마주치면 즉시 게임이 끝납니다.\n04   벽면의 꿀과 로열젤리를 조준하고 E로 먹으세요. 꿀 +10점, 젤리 +50점.\n05   너무 빠르게 이동하면 초당 5점이 깎입니다. 생존하면 초당 2점을 얻습니다.\n06   경비벌에게 붙잡히면 Space를 연타해 탈출하세요. P는 일시정지입니다.",22,paper);
                     if(Action(66,510,240,"돌아가기",true)) Change(Page.Title);
                     break;
                 case Page.Pause:
@@ -198,7 +210,7 @@ namespace HoneyTrap
                 Text(x+39,29,width-39,42,value,19,paper,true);
                 if(bounds.Contains(Event.current.mousePosition) && Cursor.visible)
                     Text(x,73,width+16,28,IconNames[i],15,paper,true);
-                if(i==3 && GUI.Button(bounds,GUIContent.none,GUIStyle.none)) Change(Page.Pause);
+                if(i==3 && Click(bounds)) Change(Page.Pause);
                 x+=width+4;
             }
         }
@@ -235,6 +247,8 @@ namespace HoneyTrap
         }
     }
 }
+
+
 
 
 
