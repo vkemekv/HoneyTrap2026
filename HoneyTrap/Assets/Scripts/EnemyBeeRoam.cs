@@ -58,8 +58,10 @@ public class EnemyBeeRoam : MonoBehaviour
     Transform targetCamera;
     float forgetAt, nextPlan;
     Vector3 lastSeen;
+    HoneyTrap.HiveUI hud;
     bool chasing;
     public bool IsChasing => chasing;
+    public float AttackIntensity { get; private set; }
 
     void SetupFlight()
     {
@@ -98,6 +100,7 @@ public class EnemyBeeRoam : MonoBehaviour
 
     void Start()
     {
+        hud = FindAnyObjectByType<HoneyTrap.HiveUI>();
         initialRotation = transform.rotation;
         SetupFlight();
         visuals = GetComponentsInChildren<Renderer>();
@@ -285,6 +288,7 @@ public class EnemyBeeRoam : MonoBehaviour
         foreach (var wing in wings)
             wing.joint.localRotation = wing.rest * Quaternion.AngleAxis(
                 flapAngle * Mathf.Sin(phase - wing.lag), wing.axis);
+        AttackIntensity = 0f;
         Navigate(dt);
         float bob = player && player.screenMovement && player.isActiveAndEnabled
             ? player.HoverOffset : hoverHeight * Mathf.Sin(Time.time * 2f * Mathf.PI * 0.45f);
@@ -292,6 +296,8 @@ public class EnemyBeeRoam : MonoBehaviour
     }
 
     [Header("Duel")]
+    [Min(0f)] public float duelLunge = 1.45f;
+    [Min(0f)] public float duelLift = 0.55f;
     [Min(0.5f)] public float knockbackDistance = 5f;
     [Min(1)] public float stunSeconds = 2.5f;
     BeeDuel duel;
@@ -304,13 +310,47 @@ public class EnemyBeeRoam : MonoBehaviour
     Quaternion duelRotation, facing;
     public void FrameDuel(float t)
     {
+        AttackIntensity = Mathf.Lerp(1f, .42f, t);
         position = Vector3.Lerp(duelStart, duelEnd, t);
         transform.position = new Vector3(position.x, transform.position.y, position.z);
         transform.rotation = Quaternion.Slerp(duelRotation, facing, t);
     }
 
+    // Applied after the normal hover pose. Navigation keeps its original anchor.
+    public void AnimateDuel(float seconds)
+    {
+        Vector3 toward = Vector3.ProjectOnPlane(targetCamera.position - position, Vector3.up);
+        float distance = toward.magnitude;
+        if (distance < 0.01f) return;
+        toward /= distance;
+        float ramp = Mathf.SmoothStep(0f, 1f, seconds / 0.32f);
+        float cycle = seconds * 2f * Mathf.PI;
+        float beat = cycle * 1.85f + 0.38f * Mathf.Sin(cycle * 0.73f);
+        // A short diving thrust followed by a longer recoil.
+        float pulse = 0.5f + 0.5f * Mathf.Sin(beat);
+        float thrust = 1.4f * pulse * pulse * pulse - 0.4f;
+        AttackIntensity = .38f + .62f * pulse * pulse * pulse;
+        float lift = 0.72f * Mathf.Sin(cycle * 2.15f) - 0.28f * Mathf.Sin(beat);
+        Vector3 offset = toward * (Mathf.Min(duelLunge, distance * 0.33f) * thrust)
+                       + Vector3.up * (Mathf.Min(duelLift, distance * 0.13f) * lift);
+        offset *= ramp;
+        Vector3 anchor = transform.position;
+        for (int i = 0; i < 4; i++)
+        {
+            if (Clear(anchor, anchor + offset, true))
+            {
+                transform.position = anchor + offset;
+                break;
+            }
+            offset *= 0.5f;
+        }
+        Vector3 right = Vector3.Cross(Vector3.up, toward);
+        transform.rotation = Quaternion.AngleAxis(15f * ramp * Mathf.Sin(beat + 0.6f), right) * facing;
+    }
+
     public void EndDuel(bool won)
     {
+        transform.rotation = facing;
         chasing = false;
         path.Clear();
         wait = nextPlan = 0;
@@ -381,6 +421,7 @@ public class EnemyBeeRoam : MonoBehaviour
                 duelRotation = transform.rotation;
                 facing = Quaternion.LookRotation(-away) * initialRotation;
                 duel.Begin(this);
+                AttackIntensity = 1f;
                 return;
             }
         }
@@ -395,6 +436,9 @@ public class EnemyBeeRoam : MonoBehaviour
 #endif
             }
             chasing = true;
+            float gapToPlayer = Vector3.Distance(position, targetCamera.position);
+            float close = Mathf.InverseLerp(detectionRange, StandOff, gapToPlayer);
+            AttackIntensity = close * (.74f + .12f * Mathf.Sin(Time.time * 7f));
             lastSeen = targetCamera.position;
             lastSeen.y = origin.y;
             forgetAt = Time.time + memorySeconds;
@@ -438,7 +482,15 @@ public class EnemyBeeRoam : MonoBehaviour
         if (delta.sqrMagnitude > 0.000001f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation,
                 Quaternion.LookRotation(delta) * initialRotation, turnSpeed * dt);
-        float distance = (chasing ? chaseSpeed : speed) * dt;
+        float progress = hud ? hud.GuardProgress : 0f;
+        float moveSpeed = chasing ? chaseSpeed * Mathf.Lerp(1f, 2f, progress)
+                                   : speed * Mathf.Lerp(1f, 1.2f, progress);
+        if (direct && visible)
+        {
+            float charge = Mathf.InverseLerp(StandOff + 4f, StandOff, delta.magnitude);
+            moveSpeed *= 1f + .55f * charge;
+        }
+        float distance = moveSpeed * dt;
         if (direct && visible) distance = Mathf.Min(distance, Mathf.Max(0, delta.magnitude - StandOff));
         Vector3 next = Vector3.MoveTowards(position, goal, distance);
         if (!Clear(position, next, true))

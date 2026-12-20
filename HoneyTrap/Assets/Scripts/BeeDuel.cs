@@ -16,11 +16,13 @@ public sealed class BeeDuel : MonoBehaviour
     bool won;
     HoneyTrap.HiveUI hud;
     public float Power => power;
+    public float Impact => Active ? enemy.AttackIntensity : 0f;
     public bool Visible => Busy && Time.time >= showAt;
     public string Prompt => !Active ? (won ? "탈출 성공" : "대결 패배")
         : Time.time < started ? "준비" : "붙잡힘   ·   Space 연타";
     int taps;
     float lastTap;
+    float drainPerSecond;
     bool spaceHeld;
     void Tap()
     {
@@ -39,9 +41,11 @@ public sealed class BeeDuel : MonoBehaviour
         hud = FindAnyObjectByType<HoneyTrap.HiveUI>();
         if (hud && hud.isActiveAndEnabled)
         {
-            if (!hud.InSession || hud.IsPractice) return;
+            if (!hud.InSession) return;
             hud.ShowDuel(this);
         }
+        // Keep the difficulty fixed for the duration of this contest.
+        drainPerSecond = Mathf.Lerp(0.125f, 0.175f, hud ? hud.GuardProgress : 0f);
         enemy = bee;
         player = GetComponent<PlayerMoving>();
         turnStart = Time.time;
@@ -54,7 +58,12 @@ public sealed class BeeDuel : MonoBehaviour
     // Run after both the player and the bee have applied their hover offsets.
     void LateUpdate()
     {
-        if (!Active || !float.IsPositiveInfinity(showAt)) return;
+        if (!Active) return;
+        if (!float.IsPositiveInfinity(showAt))
+        {
+            enemy.AnimateDuel(Time.time - showAt + 1f);
+            return;
+        }
         float fraction = Mathf.Clamp01((Time.time - turnStart) / TurnSeconds);
         float t = Mathf.SmoothStep(0, 1, fraction);
         enemy.FrameDuel(t);
@@ -80,15 +89,29 @@ public sealed class BeeDuel : MonoBehaviour
         bool press = Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space);
 #endif
         if (press) Tap();
-        power = Mathf.Clamp01(0.5f + taps * 0.04f - elapsed * 0.125f);
+        power = Mathf.Clamp01(0.5f + taps * 0.04f - elapsed * drainPerSecond);
         if (power > 0f && power < 1f) return;
         won = power >= 1f;
         resultUntil = Time.time + 1.1f;
         enemy.EndDuel(won);
         if (won && hud) hud.onEscaped.Invoke();
+        else if (!won && hud && hud.isActiveAndEnabled && hud.InSession)
+        {
+            // Results pause the clock. Clear the duel before a retry.
+            enemy = null;
+            resultUntil = 0f;
+            hud.LoseDuel();
+        }
 #if UNITY_EDITOR
         Debug.Log($"Bee duel: {(won ? "win" : "loss")} ({taps} taps)");
 #endif
+    }
+
+    internal void CancelForResults()
+    {
+        if (Active) enemy.EndDuel(false);
+        enemy = null;
+        resultUntil = 0;
     }
 
     void OnDisable() { enemy = null; resultUntil = 0; }

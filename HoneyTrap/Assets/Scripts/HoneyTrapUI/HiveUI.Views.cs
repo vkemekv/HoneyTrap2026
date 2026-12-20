@@ -53,13 +53,50 @@ namespace HoneyTrap
         {
             Box(x,y,w,height,background); Box(x,y,w*Mathf.Clamp01(value),height,color);
         }
+        Texture2D damageMask;
+        float caughtAt;
+
+        void DrawDamage()
+        {
+            if (Event.current.type != EventType.Repaint || !duel || !duel.Active) return;
+            if (!damageMask)
+            {
+                const int n = 192;
+                damageMask = new Texture2D(n,n,TextureFormat.RGBA32,false)
+                    { wrapMode=TextureWrapMode.Clamp, hideFlags=HideFlags.HideAndDontSave };
+                var pixels = new Color32[n*n];
+                for (int y=0; y<n; ++y)
+                for (int x=0; x<n; ++x)
+                {
+                    float u=2f*x/(n-1)-1f, v=2f*y/(n-1)-1f;
+                    float edge=Mathf.Sqrt(u*u+v*v);
+                    float rim=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.46f,1.18f,edge));
+                    float border=Mathf.Pow(Mathf.Max(Mathf.Abs(u),Mathf.Abs(v)),6f);
+                    float alpha=Mathf.Clamp01(.78f*rim+.34f*border);
+                    pixels[y*n+x]=new Color32(255,8,12,(byte)(255*alpha));
+                }
+                damageMask.SetPixels32(pixels);
+                damageMask.Apply(false,true);
+            }
+            float t=Time.time-caughtAt;
+            float wave=.5f+.5f*Mathf.Cos(t*2f*Mathf.PI/1.65f);
+            float strength=.13f+.60f*wave+.12f*duel.Impact;
+            Color previous=GUI.color;
+            GUI.color=new Color(1f,1f,1f,strength);
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),damageMask);
+            GUI.color=previous;
+        }
+
+        void OnDestroy() { if(damageMask) Destroy(damageMask); }
+
         void OnGUI()
         {
             var prev=GUI.matrix;
             float s=Mathf.Min(Screen.safeArea.width/1280f,Screen.safeArea.height/720f);
             if(s<=0)return;
             bool hud=ScreenPage==Page.Play;
-            if(!hud) Box(0,0,Screen.width,Screen.height,ink);
+            if(hud) DrawDamage();
+            else Box(0,0,Screen.width,Screen.height,ink);
             GUI.matrix=Matrix4x4.TRS(new Vector3(Screen.safeArea.center.x-640*s,Screen.height-Screen.safeArea.center.y-360*s,0),Quaternion.identity,new Vector3(s,s,1));
             if(hud) DrawHud(); else DrawMenu();
             GUI.matrix=prev;
@@ -75,18 +112,17 @@ namespace HoneyTrap
                     Text(65,286,800,58,"봄이 올 때까지, 벌집에서 살아남으세요.",28,paper);
                     if(Action(66,403,256,"생존 시작",true)) Change(Page.Intro);
                     if(Action(336,403,205,"게임 방법")) Change(Page.Help);
-                    if(Action(66,469,256,"UI 연습")) Begin(true);
-                    if(Action(336,469,205,"로컬 랭킹")) {rankBack=Page.Title;Change(Page.Ranking);}
+                    if(Action(66,469,475,"로컬 랭킹")) {rankBack=Page.Title;Change(Page.Ranking);}
                     break;
                 case Page.Intro:
                     Text(64,135,790,80,"마지막 가을",60,paper,true);
                     Text(66,245,890,112,"찬바람이 불자 경비벌이 숫벌들을 몰아내기 시작했습니다.\n밀랍 통로를 건너 꿀을 모으고, 봄까지 버티세요.",25,paper);
-                    if(Action(66,435,260,"벌집으로 들어가기",true)) Begin(false);
+                    if(Action(66,435,260,"벌집으로 들어가기",true)) Begin();
                     if(Action(340,435,190,"돌아가기")) Change(Page.Title);
                     break;
                 case Page.Help:
                     Text(64,110,750,82,"게임 방법",54,paper,true);
-                    Text(66,207,950,260,"01   경비벌을 피해 봄까지 생존하세요.\n02   중앙 점을 꿀이나 로열젤리에 맞추고 E로 섭취하세요 (꿀 +10, 젤리 +20).\n03   화면이 흔들리면 여왕벌에게서 멀어지세요.\n04   붙잡히면 Space를 반복해서 눌러 내 영역을 채우세요.\n05   초과 속도 −5점/초, 생존 +2점/초. P 또는 Esc로 쉬어 가세요.",22,paper);
+                    Text(66,207,950,260,"01   경비벌을 피해 봄까지 생존하세요. 20초마다 꿀이나 로열젤리를 먹어야 합니다.\n02   중앙 점을 꿀이나 로열젤리에 맞추고 E로 섭취하세요 (꿀 +10, 젤리 +20).\n03   여왕벌의 방에 들어가면 즉시 패배합니다.\n04   붙잡히면 Space를 반복해서 눌러 내 영역을 채우세요.\n05   초과 속도 −5점/초, 생존 +2점/초. P 또는 Esc로 쉬어 가세요.",22,paper);
                     if(Action(66,510,240,"돌아가기",true)) Change(Page.Title);
                     break;
                 case Page.Pause:
@@ -94,15 +130,14 @@ namespace HoneyTrap
                     VolumeRow("Sound  ·  배경음악",music,200,"HoneyTrap.Sound");
                     VolumeRow("SFX  ·  효과음",effects,302,"HoneyTrap.SFX");
                     if(Action(66,435,250,"계속하기",true)) Change(Page.Play);
-                    if(Action(330,435,215,"이번 기록 포기")) {Change(Page.Title);if(!practice)onRunEnded.Invoke();}
+                    if(Action(330,435,215,"이번 기록 포기")) {Change(Page.Title);onRunEnded.Invoke();}
                     break;
                 case Page.Results:
                     Text(64,108,860,95,won?"봄에 도착했습니다":"생존 종료",55,won?mint:paper,true);
                     Text(66,207,850,45,result,24,muted);
                     Text(66,270,750,80,$"{Score:N0} 점",54,gold,true);
                     Text(66,361,975,84,$"꿀 {honey}개  ·  로열젤리 {jelly}개  ·  생존 {Clock(elapsed)}   ·   {rules.Season}, {rules.Day}일째\n채집 +{Coins}    생존 +{rules.TimePoints}    빠른 이동 −{rules.Penalty}    봄 보너스 +{(won?HiveRules.Clear:0)}",21,paper);
-                    if(practice) Text(66,447,760,38,"연습 결과는 랭킹에서 제외됩니다.",18,muted);
-                    if(Action(66,511,215,"다시 도전",true)) Begin(practice);
+                    if(Action(66,511,215,"다시 도전",true)) Begin();
                     if(Action(296,511,185,"랭킹 보기")){rankBack=Page.Results;Change(Page.Ranking);}
                     if(Action(495,511,160,"첫 화면")) Change(Page.Title);
                     break;
@@ -175,9 +210,14 @@ namespace HoneyTrap
             if (!clockIcon) clockIcon=Resources.Load<Texture2D>("HiveIcons/time");
             if (clockIcon) GUI.DrawTexture(new Rect(49,65,32,32),clockIcon,ScaleMode.ScaleToFit,true);
             Text(88,55,208,51,Clock(springSeconds-elapsed),36,paper,true);
+            float left = (float)rules.HungerLeft;
+            Color warning = left <= 5f ? danger : gold;
+            Box(32,117,270,44,panel);
+            Box(32,117,4,44,warning);
+            Text(49,119,240,39,$"허기까지   {Clock(left)}",21,warning,true);
             DrawIconStrip();
             if(sprinting) Text(984,114,264,40,$"속도 초과   −5점/초   누적 −{rules.Penalty}",17,danger,true);
-            if(!practice) Text(1000,149,250,32,"Tab 커서   ·   P 설정",16,paper);
+            Text(1000,149,250,32,"Tab 커서   ·   P 설정",16,paper);
             if(captured && duel.Visible)
             {
                 Box(283,486,714,202,panel);Text(317,497,665,62,duel.Prompt,36,duel.Power>=1?mint:danger,true);
@@ -192,7 +232,6 @@ namespace HoneyTrap
                 if(chased||hidden){Box(506,32,268,42,panel);Text(526,33,235,40,hidden?"은신 중":"추격 중  ·  시야를 피하세요",18,hidden?mint:danger,true);}
             }
             if(elapsed<toastUntil){Box(510,455,260,45,panel);Text(535,455,230,45,message,22,gold,true);}
-            if(practice){Box(32,123,260,100,panel);Text(48,126,240,94,"연습   1 꿀   2 젤리\n5 봄   6 여왕벌\nShift 감점 연습   P 정지",16,paper);}
         }
     }
 }
