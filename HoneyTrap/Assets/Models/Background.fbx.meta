@@ -1,64 +1,9 @@
 fileFormatVersion: 2
-guid: cde168080f757ff4ebbbf704bf54a878
+guid: 9104ade779286b246a91524294e5b08c
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects:
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Floor_Caramel
-    second: {fileID: 2100000, guid: af32035407a3b254891a3341f67f9ba1, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Floor_Ochre
-    second: {fileID: 2100000, guid: 7b4734ccc28ecc140a85f6705e181e3e, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Floor_Shadow
-    second: {fileID: 2100000, guid: 86d658acdb839e24eab71c21dbc647e7, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Roof_Shadow
-    second: {fileID: 2100000, guid: ccea57093506a594daa88a44b3913aaf, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Trim_Amber
-    second: {fileID: 2100000, guid: 57c0d78f6d033b846be6134e03d548fa, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Trim_Glow
-    second: {fileID: 2100000, guid: f8d3eece358006b41bd8945bb347d9c7, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Trim_Gold
-    second: {fileID: 2100000, guid: 69e10979258252d45819a2aaa729cd6a, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Trim_Honey
-    second: {fileID: 2100000, guid: d53e5183b43b61e4caa851b2d1d38e02, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Trim_Ochre
-    second: {fileID: 2100000, guid: b145a4df22ded66429732ff76e42f0ae, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Trim_Shadow
-    second: {fileID: 2100000, guid: 8bf73bc0dfef9eb4bacf1ed4f3dbed4b, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Walls_Bronze
-    second: {fileID: 2100000, guid: fcbacc1d0962f5a41a66583636f290fb, type: 2}
+  externalObjects: {}
   materials:
     materialImportMode: 2
     materialName: 0
