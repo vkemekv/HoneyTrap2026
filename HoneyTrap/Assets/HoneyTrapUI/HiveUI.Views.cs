@@ -176,8 +176,13 @@ namespace HoneyTrap
             if (clockIcon) GUI.DrawTexture(new Rect(49,65,32,32),clockIcon,ScaleMode.ScaleToFit,true);
             Text(88,55,208,51,Clock(springSeconds-elapsed),36,paper,true);
             DrawIconStrip();
-            Box(32,604,317,84,panel);Text(49,609,286,38,$"본능   {instinct:P0}     {(instinct>=.75f?"위험":"")}",19,instinct>=.75f?danger:paper,true);
-            Bar(50,659,279,instinct,instinct>=.75f?danger:gold,new Color(.47f,.40f,.31f));
+            Color instinctColor=instinct>=.75f?danger:gold;
+            Box(32,564,338,124,panel);
+            Box(32,564,5,124,instinctColor);
+            Text(52,570,300,54,$"본능   {instinct:P0}   {(instinct>=.75f?"위험":"")}",30,instinctColor,true);
+            Box(52,641,298,26,muted);
+            Box(54,643,294,22,ink);
+            Box(54,643,294*Mathf.Clamp01(instinct),22,instinctColor);
             if(sprinting) Text(984,114,264,40,$"속도 초과   −5점/초   누적 −{rules.Penalty}",17,danger,true);
             if(!practice) Text(1000,149,250,32,"Tab 커서   ·   P 설정",16,paper);
             if(captured)
@@ -197,6 +202,7 @@ namespace HoneyTrap
         }
     }
 }
+
 
 
 
