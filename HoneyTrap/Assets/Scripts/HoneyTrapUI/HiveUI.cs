@@ -82,7 +82,7 @@ namespace HoneyTrap
                     v.SetDirectAudioVolume(0,music.volume);
                     v.Play();
                 };
-                intro.loopPointReached+=v=>{if(ScreenPage==Page.Intro) Begin(false);};
+                intro.loopPointReached+=v=>{if(ScreenPage==Page.Intro) Begin();};
                 intro.errorReceived+=(v,error)=>{if (ScreenPage==Page.Intro) { introFailed=true; music.Stop(); } Debug.LogWarning(error);};
             }
             introFailed=false; introRequested=Time.unscaledTime;
@@ -152,7 +152,6 @@ namespace HoneyTrap
             duel=null;
             won=success; result=reason; Change(Page.Results);
             if (clips) PlayEffect(success ? clips.clear : clips.failure);
-            if (practice) return;
             records.rows.Add(new Record {score=Score,ending=success?"봄 도달":"생존 실패"});
             records.rows.Sort((a,b)=>b.score.CompareTo(a.score));
             if (records.rows.Count>5) records.rows.RemoveAt(5);
@@ -166,7 +165,9 @@ namespace HoneyTrap
         void Collect(bool royal)
         {
             if (clips) PlayEffect(royal ? clips.royalJelly : clips.pickup);
-            if (royal) jelly++; else honey++;
+            if (royal) jelly++;
+            else honey++;
+            rules.EatHoney();
             message=royal ? $"로열젤리  +{jellyPoints}" : $"벌집꿀  +{honeyPoints}";
             toastUntil=elapsed+1.6f;
         }
