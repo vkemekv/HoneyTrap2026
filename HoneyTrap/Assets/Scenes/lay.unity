@@ -14,16 +14,16 @@ OcclusionCullingSettings:
 RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
-  m_Fog: 1
-  m_FogColor: {r: 0.095, g: 0.085, b: 0.16, a: 1}
+  m_Fog: 0
+  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   m_FogMode: 3
-  m_FogDensity: 0.022
+  m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
   m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
-  m_AmbientIntensity: 0.64
+  m_AmbientIntensity: 0.88
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
@@ -3491,6 +3491,8 @@ MonoBehaviour:
   memorySeconds: 3
   wingHz: 10
   flapAngle: 32
+  duelLunge: 1.05
+  duelLift: 0.55
   knockbackDistance: 5
   stunSeconds: 2.5
 --- !u!1 &538769235 stripped
@@ -7707,6 +7709,8 @@ MonoBehaviour:
   memorySeconds: 3
   wingHz: 10
   flapAngle: 32
+  duelLunge: 1.05
+  duelLift: 0.55
   knockbackDistance: 5
   stunSeconds: 2.5
 --- !u!1 &1023263622 stripped
@@ -9983,6 +9987,12 @@ MonoBehaviour:
   wingHz: 10
   flapAngle: 32
   wings: []
+  lamps:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  pulsePeriod: 2.6
+  springExposureGain: 1.4
 --- !u!65 &1338786517
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -11294,6 +11304,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.046000015, y: 0.046000026, z: 0.35484502}
   m_Center: {x: 0, y: 0, z: 0.00000047683716}
+--- !u!114 &1486907816 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+  m_PrefabInstance: {fileID: 2083619941}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c65e1b48d2869f4c9f204946723f222, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HoneyTrap.HiveUI
 --- !u!1 &1495326312 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -63376625567400504, guid: a486a943d595afd4583c51d275aac591, type: 3}
@@ -14867,7 +14888,7 @@ Transform:
   m_GameObject: {fileID: 1894845215}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 34.4, y: -25.5, z: 24.31}
+  m_LocalPosition: {x: 35.8, y: -25.5, z: 25.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14961,11 +14982,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QueenBeeProximity
   queenBee: {fileID: 1338464269}
   shakeCamera: {fileID: 1894845217}
-  adjacentCellCenter: {fileID: 0}
   minimumSpeedMultiplier: 0.45
-  instinctRadius: 14
   maximumShake: 0.2
   shakeFrequency: 22
+  instinctRadius: 14
+  fullInstinctDistance: 1.5
+  duelShakeStrength: 0.65
+  queenCellCenterXZ: {x: 36.64914, y: 5.97475}
+  queenCellRadius: 6
 --- !u!1 &1894953940 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7658917055426896630, guid: a486a943d595afd4583c51d275aac591, type: 3}
@@ -15047,8 +15071,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 0.83, g: 0.87, b: 1, a: 1}
-  m_Intensity: 0.62
+  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
+  m_Intensity: 0.85
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -15564,6 +15588,8 @@ MonoBehaviour:
   memorySeconds: 3
   wingHz: 10
   flapAngle: 32
+  duelLunge: 1.05
+  duelLift: 0.55
   knockbackDistance: 5
   stunSeconds: 2.5
 --- !u!1 &1971932091 stripped
@@ -16551,6 +16577,67 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.0444, y: 0.044400007, z: 0.05163141}
   m_Center: {x: 0, y: 0, z: 0.0000009536743}
+--- !u!1001 &2083619941
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onEscaped.m_PersistentCalls.m_Calls.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onRunEnded.m_PersistentCalls.m_Calls.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onEscaped.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onRunEnded.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onEscaped.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 1486907816}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onRunEnded.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 1486907816}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onEscaped.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: StopCoroutine
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onRunEnded.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: StopAllCoroutines
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onEscaped.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: HoneyTrap.HiveUI, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onRunEnded.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: HoneyTrap.HiveUI, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onEscaped.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 2001247481942539357, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
+      propertyPath: onRunEnded.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
 --- !u!1 &2091417549 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 151769976397085759, guid: a486a943d595afd4583c51d275aac591, type: 3}
@@ -16801,19 +16888,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.382789, y: 0.4220542, z: 0.06943099}
   m_Center: {x: -0.6863517, y: -0.0020013056, z: 0.025728352}
---- !u!1001 &2083619941
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications: []
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 39e554527894e464fa5e3194aac30f69, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

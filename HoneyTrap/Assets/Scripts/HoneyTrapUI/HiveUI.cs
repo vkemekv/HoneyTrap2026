@@ -22,7 +22,8 @@ namespace HoneyTrap
         public enum Page { Title, Help, Intro, Play, Pause, Results, Ranking }
         public Page ScreenPage { get; private set; }
         bool pointerMode;
-        AudioSource music, effects;
+        AudioSource music, effects, endingSound;
+        int normalSample;
         HiveAudioClips clips;
         public bool CanMove => !pointerMode && ScreenPage == Page.Play && !captured;
         public bool InSession => ScreenPage == Page.Play;
@@ -56,12 +57,47 @@ namespace HoneyTrap
             clips=Resources.Load<HiveAudioClips>("HiveAudio");
             if (!music) music=gameObject.AddComponent<AudioSource>();
             if (!effects) effects=gameObject.AddComponent<AudioSource>();
-            music.loop=true; music.playOnAwake=effects.playOnAwake=false;
+            if (!endingSound) endingSound=gameObject.AddComponent<AudioSource>();
+            music.loop=true;
+            music.playOnAwake=effects.playOnAwake=endingSound.playOnAwake=false;
             music.volume=PlayerPrefs.GetFloat("HoneyTrap.Sound",.7f);
             effects.volume=PlayerPrefs.GetFloat("HoneyTrap.SFX",1f);
-            if (clips) music.clip=clips.music;
+            normalSample=0;
             Change(Page.Title);
         }
+        void PlayMusic(AudioClip track, int sample=0)
+        {
+            if (music.clip==track && music.isPlaying) return;
+            music.Stop();
+            music.clip=track;
+            if (!track) return;
+            if (sample>0 && sample<track.samples) music.timeSamples=sample;
+            music.Play();
+        }
+
+        void UpdateMusic(Page next)
+        {
+            if (!clips) return;
+            if (next!=Page.Results) endingSound.Stop();
+            if (next==Page.Pause) { music.Pause(); return; }
+            if (next==Page.Play)
+            {
+                if (ScreenPage==Page.Pause) music.UnPause();
+                else PlayMusic(clips.music);
+                return;
+            }
+            bool menu=next==Page.Title || next==Page.Help || (next==Page.Ranking && rankBack==Page.Title);
+            PlayMusic(menu ? clips.introMusic : null);
+        }
+
+        void PlayEnding(bool success)
+        {
+            if (!clips) return;
+            endingSound.volume=effects.volume;
+            endingSound.clip=success ? clips.clear : clips.failure;
+            if (endingSound.clip) endingSound.Play();
+        }
+
         UnityEngine.Video.VideoPlayer intro;
         bool introFailed;
         float introRequested;
@@ -78,12 +114,16 @@ namespace HoneyTrap
                 intro.prepareCompleted+=v=>
                 {
                     if (ScreenPage!=Page.Intro) return;
-                    v.SetDirectAudioMute(0,false);
-                    v.SetDirectAudioVolume(0,music.volume);
+                    if (v.audioTrackCount>0)
+                    {
+                        v.SetDirectAudioMute(0,false);
+                        v.SetDirectAudioVolume(0,music.volume);
+                    }
+                    else if (clips) PlayMusic(clips.introMusic);
                     v.Play();
                 };
                 intro.loopPointReached+=v=>{if(ScreenPage==Page.Intro) Begin();};
-                intro.errorReceived+=(v,error)=>{if (ScreenPage==Page.Intro) { introFailed=true; music.Stop(); } Debug.LogWarning(error);};
+                intro.errorReceived+=(v,error)=>{if (ScreenPage==Page.Intro) { introFailed=true; if (clips) PlayMusic(clips.introMusic); } Debug.LogWarning(error);};
             }
             introFailed=false; introRequested=Time.unscaledTime;
             intro.url=System.IO.Path.Combine(Application.streamingAssetsPath,"HoneyTrap_LastAutumn.mp4").Replace((char)92,'/');
@@ -95,17 +135,16 @@ namespace HoneyTrap
             Time.timeScale = originalTime; Cursor.lockState = originalLock; Cursor.visible = originalVisible;
             if (music) music.Stop();
             if (effects) effects.Stop();
+            if (endingSound) endingSound.Stop();
         }
         void Change(Page next)
         {
             if (intro && ScreenPage==Page.Intro && next!=Page.Intro)
             {
                 intro.Stop();
-                music.Stop();
-                music.clip=clips ? clips.music : null;
             }
             pointerMode=false;
-            if (next==Page.Title || next==Page.Results) music.Stop();
+            UpdateMusic(next);
             previousSource=null;
             ScreenPage = next;
             bool play = next == Page.Play;
@@ -124,7 +163,7 @@ namespace HoneyTrap
             chased=hidden=sprinting=false;
             rules=new HiveRules(); instinct=toastUntil=0; honey=jelly=0;
             Change(Page.Play);
-            if (music.clip) music.Play();
+            normalSample=0;
             onRunStarted.Invoke();
         }
         public void SetInstinct(float normalized) { if (InSession) instinct=Mathf.Clamp01(normalized); }
@@ -134,6 +173,11 @@ namespace HoneyTrap
         internal void ShowDuel(BeeDuel current)
         {
             duel=current;
+            if (clips && clips.battle)
+            {
+                normalSample=music.clip==clips.music && music.clip ? music.timeSamples : 0;
+                PlayMusic(clips.battle);
+            }
             caughtAt=Time.time;
             hidden=sprinting=false;
             target=null;
@@ -151,7 +195,7 @@ namespace HoneyTrap
             if (duel) duel.CancelForResults();
             duel=null;
             won=success; result=reason; Change(Page.Results);
-            if (clips) PlayEffect(success ? clips.clear : clips.failure);
+            PlayEnding(success);
             records.rows.Add(new Record {score=Score,ending=success?"봄 도달":"생존 실패"});
             records.rows.Sort((a,b)=>b.score.CompareTo(a.score));
             if (records.rows.Count>5) records.rows.RemoveAt(5);
@@ -189,6 +233,8 @@ namespace HoneyTrap
                 if (ScreenPage==Page.Pause) { Change(Page.Play); return; }
             }
             if (!InSession) return;
+            if (clips && clips.battle && music.clip==clips.battle && (!duel || !duel.Active))
+                PlayMusic(clips.music,normalSample);
             if (keys!=null && keys.tabKey.wasPressedThisFrame)
             {
                 pointerMode=!pointerMode;
