@@ -58,8 +58,29 @@ namespace HoneyTrap
             if (clips) music.clip=clips.music;
             Change(Page.Title);
         }
+        UnityEngine.Video.VideoPlayer intro;
+        bool introFailed;
+        float introRequested;
+        void StartIntro()
+        {
+            Change(Page.Intro);
+            if (!intro)
+            {
+                intro=gameObject.AddComponent<UnityEngine.Video.VideoPlayer>();
+                intro.playOnAwake=false;
+                intro.renderMode=UnityEngine.Video.VideoRenderMode.APIOnly;
+                intro.timeUpdateMode=UnityEngine.Video.VideoTimeUpdateMode.UnscaledGameTime;
+                intro.audioOutputMode=UnityEngine.Video.VideoAudioOutputMode.None;
+                intro.loopPointReached+=v=>{if(ScreenPage==Page.Intro) Begin(false);};
+                intro.errorReceived+=(v,error)=>{introFailed=true; Debug.LogWarning(error);};
+            }
+            introFailed=false; introRequested=Time.unscaledTime;
+            intro.url=System.IO.Path.Combine(Application.streamingAssetsPath,"HoneyTrap_LastAutumn.mp4").Replace((char)92,'/');
+            intro.Play();
+        }
         void OnDisable()
         {
+            if (intro) intro.Stop();
             Time.timeScale = originalTime; Cursor.lockState = originalLock; Cursor.visible = originalVisible;
             RestoreItems();
             if (music) music.Stop();
@@ -67,6 +88,7 @@ namespace HoneyTrap
         }
         void Change(Page next)
         {
+            if (intro && next!=Page.Intro) intro.Stop();
             pointerMode=false;
             if (next==Page.Title || next==Page.Results) music.Stop();
             previousSource=null;
@@ -181,5 +203,6 @@ namespace HoneyTrap
         }
     }
 }
+
 
 
