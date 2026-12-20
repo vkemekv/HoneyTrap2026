@@ -88,6 +88,27 @@ public class PlayerMoving : MonoBehaviour
         if (!focused && captured) CaptureMouse(false);
     }
 
+    static bool IsHoney(string objectName)
+    {
+        return objectName.StartsWith("honey_", System.StringComparison.OrdinalIgnoreCase)
+            && int.TryParse(objectName.Substring(6), out _);
+    }
+
+    void HideHoneyAhead()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Mouse.current == null || !Mouse.current.rightButton.wasPressedThisFrame) return;
+#else
+        if (!Input.GetMouseButtonDown(1)) return;
+#endif
+        var view = GetComponent<Camera>();
+        if (!view) return;
+        Ray ray = view.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
+        if (Physics.Raycast(ray, out var hit, view.farClipPlane, view.cullingMask,
+                            QueryTriggerInteraction.Collide) && IsHoney(hit.collider.name))
+            hit.collider.gameObject.SetActive(false);
+    }
+
     void UpdateView()
     {
 #if ENABLE_INPUT_SYSTEM
@@ -106,6 +127,7 @@ public class PlayerMoving : MonoBehaviour
             if (click) CaptureMouse(true);
             return;
         }
+        HideHoneyAhead();
         yaw = Mathf.Repeat(yaw + delta.x * mouseSensitivity, 360f);
         pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, -85f, 85f);
         transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
@@ -126,7 +148,7 @@ public class PlayerMoving : MonoBehaviour
         {
             foreach (var filter in collisionMap.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (!filter.sharedMesh || filter.GetComponentInParent<Rigidbody>()) continue;
+                if (IsHoney(filter.name) || !filter.sharedMesh || filter.GetComponentInParent<Rigidbody>()) continue;
                 // Background.fbx splits decorative doorway trim into separate meshes.
                 if (filter.name.StartsWith("Trim_", System.StringComparison.OrdinalIgnoreCase)
                     || filter.sharedMesh.name.StartsWith("Trim_", System.StringComparison.OrdinalIgnoreCase))
@@ -139,7 +161,19 @@ public class PlayerMoving : MonoBehaviour
             }
         }
 
+        // Click targets must never push the camera.
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                if (IsHoney(filter.name) && filter.sharedMesh && !filter.GetComponent<Collider>())
+                {
+                    var target = filter.gameObject.AddComponent<MeshCollider>();
+                    target.sharedMesh = filter.sharedMesh;
+                    target.convex = true;
+                    target.isTrigger = true;
+                }
+
         if (!motor) motor = gameObject.AddComponent<CharacterController>();
+        motor.enableOverlapRecovery = false;
         motor.stepOffset = 0f;
         motor.center = Vector3.zero;
         motor.radius = Mathf.Max(0.04f, collisionRadius);
@@ -244,7 +278,22 @@ public class PlayerMoving : MonoBehaviour
             Vector3 displacement = horizontal * (speed * dt);
             hoverTime = Mathf.Repeat(hoverTime + dt * hoverFrequency, 1f);
             displacement.y = baseHeight + HoverOffset - transform.position.y;
-            motor.Move(displacement);
+            // Limit travel even after a frame stall. Reject unexpected depenetration.
+            float limit = motor.radius * .5f;
+            displacement = Vector3.ClampMagnitude(displacement, 32f * limit);
+            int steps = Mathf.Max(1, Mathf.CeilToInt(displacement.magnitude / limit));
+            Vector3 step = displacement / steps;
+            for (int i = 0; i < steps; ++i)
+            {
+                Vector3 before = transform.position;
+                motor.Move(step);
+                if (Vector3.Distance(before, transform.position) <= step.magnitude + motor.skinWidth)
+                    continue;
+                motor.enabled = false;
+                transform.position = before;
+                motor.enabled = true;
+                break;
+            }
             return;
         }
         Vector3 flat = Vector3.ClampMagnitude(new Vector3(keys.x, 0, keys.z), 1);
