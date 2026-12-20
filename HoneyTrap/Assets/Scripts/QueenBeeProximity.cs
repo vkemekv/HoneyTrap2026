@@ -6,7 +6,6 @@ public class QueenBeeProximity : MonoBehaviour
 {
     [SerializeField] private Transform queenBee;
     [SerializeField] private Camera shakeCamera;
-    [SerializeField] private Transform adjacentCellCenter;
     [SerializeField, Range(0f, 1f)] private float minimumSpeedMultiplier = 0.45f;
     [SerializeField, Min(0f)] private float maximumShake = 0.2f;
     [SerializeField, Min(0f)] private float shakeFrequency = 22f;
@@ -18,6 +17,13 @@ public class QueenBeeProximity : MonoBehaviour
     private HoneyTrap.HiveUI hud;
     private float noiseSeed;
     private bool shakeApplied;
+
+    // lay: Floor_Ochre_0001, one row (6 * sqrt(3)) south of the map origin.
+    [SerializeField] private Vector2 queenCellCenterXZ = new Vector2(36.64914f, 5.97475f);
+    [SerializeField, Min(0.1f)] private float queenCellRadius = 6f;
+    private Vector3 spawnPosition;
+    private Quaternion spawnRotation;
+    private bool lostInQueenCell;
 
     public float SpeedMultiplier =>
         Mathf.Lerp(1f, minimumSpeedMultiplier, GetIntensity());
@@ -31,55 +37,64 @@ public class QueenBeeProximity : MonoBehaviour
             shakeCamera = GetComponent<Camera>();
     }
 
+    private void Start()
+    {
+        spawnPosition = transform.position;
+        spawnRotation = transform.rotation;
+        if (hud) hud.onRunStarted.AddListener(ReturnFromQueenCell);
+    }
+
+    private void OnDestroy()
+    {
+        if (hud) hud.onRunStarted.RemoveListener(ReturnFromQueenCell);
+    }
+
+    private void ReturnFromQueenCell()
+    {
+        if (!lostInQueenCell) return;
+        lostInQueenCell = false;
+        var motor = GetComponent<CharacterController>();
+        bool restoreMotor = motor && motor.enabled;
+        if (restoreMotor) motor.enabled = false;
+        transform.SetPositionAndRotation(spawnPosition, spawnRotation);
+        if (player) player.SetDuelView(spawnRotation);
+        if (restoreMotor) motor.enabled = true;
+    }
+
+    // After player movement, before guards initiate duels in LateUpdate.
+    private void Update()
+    {
+        if (!hud || !hud.isActiveAndEnabled || !hud.InSession ||
+            !queenBee || !queenBee.gameObject.activeInHierarchy) return;
+        Vector3 p = transform.position;
+        float x = Mathf.Abs(p.x - queenCellCenterXZ.x);
+        float z = Mathf.Abs(p.z - queenCellCenterXZ.y);
+        float root3 = Mathf.Sqrt(3f);
+        if (z > queenCellRadius * root3 * 0.5f || x + z / root3 > queenCellRadius)
+            return;
+
+        lostInQueenCell = true;
+        hud.MeetQueen();
+    }
+
     private float GetIntensity()
     {
         if (!isActiveAndEnabled || queenBee == null ||
             !queenBee.gameObject.activeInHierarchy)
             return 0f;
 
-        if (!adjacentCellCenter)
-            return 0f;
-
-        Vector3 spacing = adjacentCellCenter.position - queenBee.position;
-        Vector3 delta = transform.position - queenBee.position;
-        Vector2 axis = new Vector2(spacing.x, spacing.z);
-        float size = axis.magnitude;
-        if (size < 0.001f)
-            return 0f;
-
-        // Measure in cell spacings, with the reference neighbor on the X axis.
-        Vector2 point = new Vector2(delta.x * axis.x + delta.z * axis.y,
-                                    delta.z * axis.x - delta.x * axis.y) / (size * size);
-        float angle = Mathf.Round(Mathf.Atan2(point.y, point.x) / Sector) * Sector;
-        Vector2 neighbor = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-        if (!InsideHex(point) && !InsideHex(point - neighbor))
-            return 0f;
-
-        return Mathf.Lerp(1f, 0.25f, point.magnitude / 1.5f);
-    }
-
-    private const float Sector = Mathf.PI / 3f;
-
-    private static bool InsideHex(Vector2 point)
-    {
-        float x = Mathf.Abs(point.x);
-        float y = Mathf.Abs(point.y);
-        return x <= 0.50001f && x + Mathf.Sqrt(3f) * y <= 1.00002f;
+        float distance = Vector3.Distance(transform.position, queenBee.position);
+        float inner = Mathf.Clamp(fullInstinctDistance, 0f, instinctRadius - 0.01f);
+        return Mathf.InverseLerp(instinctRadius, inner, distance);
     }
 
     private void LateUpdate()
     {
         ClearShake();
-        if (Time.timeScale <= 0f || (hud && (!hud.InSession || hud.IsPractice)))
+        if (Time.timeScale <= 0f || (hud && !hud.InSession))
             return;
 
-        float intensity = 0f;
-        if (queenBee && queenBee.gameObject.activeInHierarchy)
-        {
-            float distance = Vector3.Distance(transform.position, queenBee.position);
-            float inner = Mathf.Clamp(fullInstinctDistance, 0f, instinctRadius - 0.01f);
-            intensity = Mathf.InverseLerp(instinctRadius, inner, distance);
-        }
+        float intensity = GetIntensity();
         if (hud) hud.SetInstinct(intensity);
         float strength = hud ? hud.Instinct : intensity;
         if (player && player.Duel && player.Duel.Active)
@@ -102,7 +117,7 @@ public class QueenBeeProximity : MonoBehaviour
     private void OnDisable()
     {
         ClearShake();
-        if (hud && !hud.IsPractice) hud.SetInstinct(0f);
+        if (hud) hud.SetInstinct(0f);
     }
 
     private void ClearShake()
