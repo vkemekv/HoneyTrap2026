@@ -10,19 +10,26 @@ namespace HoneyTrap
     public sealed partial class HiveUI : MonoBehaviour
     {
         public Font koreanFont;
-        [Min(5)] public float springSeconds = 300;
-        [Min(0)] public int honeyPoints = 10, jellyPoints = 30, survivalPerSecond = 1;
-        [Min(0)] public float sprintCostPerSecond = 2, reach = 2.5f;
+        public Transform speedSource;
+        [Min(0)] public float speedThreshold = 6, reach = 2.5f;
+        HiveRules rules = new HiveRules();
+        const int springSeconds = HiveRules.Duration, honeyPoints = HiveRules.Honey, jellyPoints = HiveRules.Jelly;
+        float elapsed => (float)rules.Seconds;
+        Vector3 previousPosition;
+        Transform previousSource;
         public Camera playerCamera;
         public UnityEvent onRunStarted = new UnityEvent(), onEscaped = new UnityEvent(), onRunEnded = new UnityEvent();
         public enum Page { Title, Help, Intro, Play, Pause, Results, Ranking }
         public Page ScreenPage { get; private set; }
-        public bool CanMove => ScreenPage == Page.Play && !captured && !practice;
+        bool pointerMode;
+        AudioSource music, effects;
+        HiveAudioClips clips;
+        public bool CanMove => !pointerMode && ScreenPage == Page.Play && !captured && !practice;
         public bool InSession => ScreenPage == Page.Play;
         public float Instinct => instinct;
         public bool IsPractice => practice;
         bool practice, captured, chased, hidden, sprinting, won;
-        float elapsed, instinct, resistance, penalty, toastUntil;
+        float instinct, resistance, toastUntil;
         int honey, jelly;
         string message, result;
         Page rankBack;
@@ -35,23 +42,34 @@ namespace HoneyTrap
         [Serializable] class Record { public int score; public string ending; }
         [Serializable] class Records { public List<Record> rows = new List<Record>(); }
         Records records;
-        const string RecordKey = "HoneyTrap.UI.Ranking.1";
-        int Score => Mathf.Max(0,honey*honeyPoints+jelly*jellyPoints+Mathf.FloorToInt(elapsed)*survivalPerSecond-Mathf.FloorToInt(penalty));
+        const string RecordKey = "HoneyTrap.UI.Ranking.180s.v2";
+        int Score => rules.Score(honey,jelly);
         void OnEnable()
         {
             originalTime = Time.timeScale; originalVisible = Cursor.visible; originalLock = Cursor.lockState;
             records = JsonUtility.FromJson<Records>(PlayerPrefs.GetString(RecordKey,"{}")) ?? new Records();
             if (records.rows == null) records.rows = new List<Record>();
-            AudioListener.volume = PlayerPrefs.GetFloat("HoneyTrap.UI.Volume", AudioListener.volume);
+            clips=Resources.Load<HiveAudioClips>("HiveAudio");
+            if (!music) music=gameObject.AddComponent<AudioSource>();
+            if (!effects) effects=gameObject.AddComponent<AudioSource>();
+            music.loop=true; music.playOnAwake=effects.playOnAwake=false;
+            music.volume=PlayerPrefs.GetFloat("HoneyTrap.Sound",.7f);
+            effects.volume=PlayerPrefs.GetFloat("HoneyTrap.SFX",1f);
+            if (clips) music.clip=clips.music;
             Change(Page.Title);
         }
         void OnDisable()
         {
             Time.timeScale = originalTime; Cursor.lockState = originalLock; Cursor.visible = originalVisible;
             RestoreItems();
+            if (music) music.Stop();
+            if (effects) effects.Stop();
         }
         void Change(Page next)
         {
+            pointerMode=false;
+            if (next==Page.Title || next==Page.Results) music.Stop();
+            previousSource=null;
             ScreenPage = next;
             bool play = next == Page.Play;
             Time.timeScale = play ? 1 : 0;
@@ -67,8 +85,9 @@ namespace HoneyTrap
         {
             RestoreItems();
             practice=rehearsal; captured=chased=hidden=sprinting=false;
-            elapsed=instinct=resistance=penalty=toastUntil=0; honey=jelly=0;
+            rules=new HiveRules(); instinct=resistance=toastUntil=0; honey=jelly=0;
             Change(Page.Play);
+            if (music.clip) music.Play();
             if (!practice) onRunStarted.Invoke();
         }
         public void SetInstinct(float normalized) { if (InSession) instinct=Mathf.Clamp01(normalized); }
@@ -94,6 +113,7 @@ namespace HoneyTrap
         }
         void Collect(bool royal)
         {
+            if (clips && clips.pickup) effects.PlayOneShot(clips.pickup);
             if (royal) jelly++; else honey++;
             message=royal ? $"로열젤리  +{jellyPoints}" : $"벌집꿀  +{honeyPoints}";
             toastUntil=elapsed+1.6f;
@@ -112,16 +132,31 @@ namespace HoneyTrap
                 if (ScreenPage==Page.Pause) { Change(Page.Play); return; }
             }
             if (!InSession) return;
+            if (!practice && keys!=null && keys.tabKey.wasPressedThisFrame)
+            {
+                pointerMode=!pointerMode;
+                Cursor.lockState=pointerMode?CursorLockMode.None:CursorLockMode.Locked;
+                Cursor.visible=pointerMode;
+            }
             float dt=Time.deltaTime;
-            elapsed=Mathf.Min(springSeconds,elapsed+dt);
-            if (elapsed>=springSeconds) { End(true,"벌집에 봄이 찾아왔습니다"); return; }
+            var cameraSource=playerCamera ? playerCamera : Camera.main;
+            var source=speedSource ? speedSource : cameraSource ? cameraSource.transform : null;
+            float speed=0;
+            if (source && source==previousSource && dt>0) speed=Vector3.Distance(source.position,previousPosition)/dt;
+            if (source) previousPosition=source.position;
+            previousSource=source;
+            bool practiceFast=practice && keys!=null && keys.leftShiftKey.isPressed;
+            if (practice) speed=practiceFast ? speedThreshold+1 : 0;
+            sprinting=!captured && speed>speedThreshold;
+            rules.Tick(dt,captured?0:speed,speedThreshold);
+            if (rules.Finished) { End(true,"벌집에 봄이 찾아왔습니다"); return; }
             if (practice && keys!=null)
             {
                 if (!captured && keys.digit1Key.wasPressedThisFrame) Collect(false);
                 if (!captured && keys.digit2Key.wasPressedThisFrame) Collect(true);
                 if (keys.digit3Key.wasPressedThisFrame) Capture();
                 if (keys.digit4Key.wasPressedThisFrame) SetInstinct(instinct>=1?0:instinct+.25f);
-                if (keys.digit5Key.wasPressedThisFrame) { elapsed=springSeconds; End(true,"벌집에 봄이 찾아왔습니다"); return; }
+                if (keys.digit5Key.wasPressedThisFrame) { rules.Tick(springSeconds,0,speedThreshold); End(true,"벌집에 봄이 찾아왔습니다"); return; }
                 if (keys.digit6Key.wasPressedThisFrame) { MeetQueen(); return; }
             }
             if (captured)
@@ -136,7 +171,7 @@ namespace HoneyTrap
                 }
                 return;
             }
-            if (sprinting) penalty+=sprintCostPerSecond*dt;
+
             target=null;
             if (practice) return;
             var cam=playerCamera?playerCamera:Camera.main;
@@ -146,3 +181,5 @@ namespace HoneyTrap
         }
     }
 }
+
+
